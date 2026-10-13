@@ -45,13 +45,17 @@ namespace GameRandomiser.Integration
             return game == null ? null : Map(game);
         }
 
-        public IReadOnlyList<GameInfo> GetAllGames() => api.Database.Games.Where(g => g != null).Select(Map).ToList();
+        /// <summary>
+        /// Library-wide lists are only ever filtered, counted and listed by name, so they skip artwork
+        /// paths (two file-system checks per game). Use <see cref="TryGet"/> for a game that will be drawn.
+        /// </summary>
+        public IReadOnlyList<GameInfo> GetAllGames() => api.Database.Games.Where(g => g != null).Select(MapWithoutArtwork).ToList();
 
         public IReadOnlyList<GameInfo> GetFilteredGames()
         {
             try
             {
-                return (api.MainView.FilteredGames ?? new List<Game>()).Select(Map).ToList();
+                return (api.MainView.FilteredGames ?? new List<Game>()).Select(MapWithoutArtwork).ToList();
             }
             catch (Exception e)
             {
@@ -95,6 +99,8 @@ namespace GameRandomiser.Integration
         }
 
         private GameInfo Map(Game game) => Map(game, null, true);
+
+        private GameInfo MapWithoutArtwork(Game game) => Map(game, null, false);
 
         private GameInfo Map(Game game, Dictionary<Guid, int> index, bool resolveArtwork) => new GameInfo
         {
