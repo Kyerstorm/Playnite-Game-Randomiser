@@ -34,8 +34,8 @@ Download the `.pext` from the [latest release](https://github.com/Kyerstorm/Play
 (or build it yourself, see [Building](#building)), then double-click it or drag it onto Playnite,
 and restart Playnite.
 
-Upgrading from 1.0 keeps your wheels, history and settings. Nothing changes until you opt in to the
-new features: existing wheels stay snapshots and reroll protection is off.
+Upgrading from 1.0 or 1.1 keeps your wheels, history and settings. Nothing changes until you use the
+new features. Coming from 1.0, existing wheels stay snapshots and reroll protection is off.
 
 Manual install: copy the contents of `src/GameRandomiser/bin/Release/` into
 `<Playnite>/Extensions/GameRandomiser_5a1e7c3d-9b2f-4e68-a0c4-7d3b91f2e865/` and restart Playnite.
@@ -177,8 +177,8 @@ and assembly versions match. `-ValidateOnly` runs just the metadata checks; `-No
 existing build output. `artifacts/` is not committed.
 
 The version lives in two places that must agree, and the script fails if they don't:
-`Version` in `src/GameRandomiser/extension.yaml` (`1.1`) and `<Version>` in `Directory.Build.props`
-(`1.1.0`).
+`Version` in `src/GameRandomiser/extension.yaml` and `<Version>` in `Directory.Build.props`. Write both
+with three parts (`1.2.0`); the release tag is the same string with a `v` in front.
 
 ### Integration harness
 
@@ -202,7 +202,7 @@ artifacts.
 To release:
 
 1. Set the new version in `extension.yaml` and `Directory.Build.props`, and merge to `main`.
-2. Tag it: `git tag v1.1.0 && git push origin v1.1.0`. CI fails if the tag and version differ.
+2. Tag it: `git tag v1.2.0 && git push origin v1.2.0`. CI fails if the tag and version differ.
 3. CI creates a **draft** GitHub release with the `.pext` attached and generated notes. Review it
    and publish it by hand.
 4. Add the new package to `installer.yaml` (version, release date, `PackageUrl` of the published

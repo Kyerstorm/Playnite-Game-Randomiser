@@ -3,14 +3,16 @@
 All notable changes to Game Randomiser are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [1.2.0] - 2026-12-28
 
 ### Added
 - **Custom entries.** *Add custom* puts any name on the selected wheel, even if it isn't in your library. Custom entries spin, win and appear in history like games, and stay on every kind of wheel, including strict ones, until you remove them.
 - **Rename on a wheel.** Tick one entry and choose *Rename selected* to change its name on that wheel only. A renamed game keeps its artwork, Launch and Install, and your library isn't changed. Leave the name empty to go back to the library name. It also fixes typos in custom entries.
 
-### Changed
-- The data file is now version 3. Your existing file is backed up before it is upgraded. If you go back to 1.1, it backs up the newer file but drops custom entries and new names from your wheels.
+### Upgrade notes
+- Your wheels, history and settings are kept, and nothing behaves differently until you add a custom entry or rename something.
+- The data file is upgraded to a new format on first launch. A copy of the old file is saved next to it first.
+- If you go back to 1.1, it backs up the newer file but drops custom entries and new names from your wheels.
 
 ## [1.1.0] - 2026-10-04
 
@@ -52,5 +54,6 @@ All notable changes to Game Randomiser are documented here. The format follows
 
 - Initial release.
 
+[1.2.0]: https://github.com/Kyerstorm/Playnite-Game-Randomiser/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Kyerstorm/Playnite-Game-Randomiser/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Kyerstorm/Playnite-Game-Randomiser/releases/tag/v1.0.0
