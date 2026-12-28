@@ -5,6 +5,7 @@ the wheel makes a transparent, equal-probability decision.
 
 - Multiple named wheels, switchable from the sidebar
 - Add games by right-clicking them in your library (one or many at once)
+- Add custom entries: any name you like, even if it isn't in your library
 - Create wheels automatically: all games, the current library filter, genre, platform, tag,
   category, play status, never played / played, playtime above or below X hours, recently played,
   installed / not installed. A live "games found" count is shown before you create the wheel.
@@ -44,7 +45,7 @@ Requires Playnite 10 (SDK 6.x).
 
 | Where | What |
 |---|---|
-| **Sidebar → Game Randomiser** | The wheel. Pick a wheel, press **SPIN** or click the wheel. **Wheels** tab: create, rename, change icon, duplicate, clear, delete, and add or remove games. **History** tab: recent picks (double-click a pick to open it in your library). The ⚙ button opens Settings. |
+| **Sidebar → Game Randomiser** | The wheel. Pick a wheel, press **SPIN** or click the wheel. **Wheels** tab: create, rename, change icon, duplicate, clear, delete, add or remove games, and **Add custom** to add a name that isn't in your library. **History** tab: recent picks (double-click a pick to open it in your library). The ⚙ button opens Settings. |
 | **Right-click game(s) → Game Randomiser** | Add to / remove from the current wheel. Quick targets for up to five other wheels, then *Choose wheel…* once there are more. *Add to a new wheel…*. *Open Randomiser*. |
 | **Main menu → Extensions → Game Randomiser** | Open Randomiser (as a window), Create wheel…, Manage wheels, Settings. |
 
@@ -64,6 +65,9 @@ The first time you open the Randomiser, it offers to create your first wheel.
 - **Hidden games** are never eligible. If a game is hidden, or deleted from the library, it is
   removed from every wheel automatically. **Uninstalled games** stay on wheels, and the winner
   card offers **Install**.
+- **Custom entries** are just a name on one wheel, with the same odds as any game. They have no
+  artwork, Launch, Install or details page, and sort last in *Library* order. A wheel can't have two
+  custom entries with the same name, but one can share its name with a library game.
 - **Large wheels degrade gracefully.** Labels shrink, wrap, ellipsise and finally hide as segments
   get thin; covers fall back to titles; borders and pegs are dropped for very large wheels.
   Hovering any segment always shows the game's name.
@@ -76,7 +80,7 @@ A wheel created from criteria has a membership policy. Choose it when creating t
 | Policy | What it does |
 |---|---|
 | **Snapshot (update manually)**, the default | The list only changes when you edit it. *Refresh from criteria* adds newly matching games and never removes any. This is how every wheel behaved in 1.0. |
-| **Keep in sync (strict)** | The wheel is always exactly the games that match. Games that stop matching leave automatically; you can't add games that don't match. |
+| **Keep in sync (strict)** | The wheel is always exactly the library games that match, plus any custom entries you add. Games that stop matching leave automatically; you can't add library games that don't match. |
 | **Keep in sync + pinned games** | Matching games, plus games you add or **📌 Pin** yourself. Pinned games stay even if they stop matching. |
 
 - Dynamic wheels are marked **auto**. They refresh when Playnite starts, when the library changes
@@ -87,6 +91,8 @@ A wheel created from criteria has a membership policy. Choose it when creating t
   it is applied when the spin finishes.
 - Removing a game from a dynamic wheel is remembered, so it doesn't come straight back.
   *Restore removed games* undoes that.
+- Criteria never affect custom entries. They stay under every policy until you remove them, and a
+  removed one isn't listed under *Restore removed games*.
 - If a refresh fails, the wheel keeps its last good list, shows **⚠ may be out of date** with the
   reason, and tries again on the next change. A library that suddenly reads as empty is treated as
   a failure, not as "remove everything".
@@ -115,10 +121,10 @@ spin is limited and offer the way out.
 
 | File | Contents |
 |---|---|
-| `<Playnite>/ExtensionsData/5a1e7c3d-…/data.json` | Wheels, game membership (Playnite game ids only), ordering, criteria, membership policy, pins, reroll state, active wheel, spin history. Versioned via `SchemaVersion` (currently 2), migrated on load, written atomically (with a `.bak`). |
+| `<Playnite>/ExtensionsData/5a1e7c3d-…/data.json` | Wheels, game membership (Playnite game ids), custom entries (id and name), ordering, criteria, membership policy, pins, reroll state, active wheel, spin history. Versioned via `SchemaVersion` (currently 3), migrated on load, written atomically (with a `.bak`). |
 | `<Playnite>/ExtensionsData/5a1e7c3d-…/config.json` | Global settings, saved through Playnite's plugin settings system. |
 
-Game names, covers and install state are never copied into the data file. They are resolved live
+Library game names, covers and install state are never copied into the data file. They are resolved live
 from Playnite, so they are always current. History keeps the name at spin time only as a fallback
 label, in case the game later leaves your library.
 
@@ -132,9 +138,12 @@ label, in case the game later leaves your library.
   `data.corrupt-<timestamp>.json` and the `.bak` is used if it is readable. A file from a newer
   version (`data.newer-v<N>-…json`), or one whose migration fails (`data.migration-failed-…json`),
   is backed up the same way. If that backup can't be made, the original is not overwritten.
-- **Migration.** Version 1 files (1.0) are upgraded on first load, after a
-  `data.pre-migration-v1-<timestamp>.json` copy is taken. Every existing wheel becomes a
-  *Snapshot* wheel, so nothing behaves differently until you change it.
+- **Migration.** Older files are upgraded on first load, after a
+  `data.pre-migration-v<N>-<timestamp>.json` copy is taken. Wheels from version 1 files (1.0) become
+  *Snapshot* wheels, so nothing behaves differently until you change it. Version 2 files (1.1) only
+  gain an empty list of custom entries.
+- **Going back to 1.1** after using custom entries: 1.1 backs up the newer file, then drops custom
+  entries from your wheels.
 - Errors are logged to Playnite's `extensions.log` with a category, the operation and the wheel
   involved. Messages shown in Playnite describe what happened and what to do, without stack traces.
 
@@ -199,7 +208,7 @@ To release:
 
 ```text
 src/GameRandomiser.Core         Playnite-free domain logic (unit tested)
-  Models/        RandomiserData, RandomiserWheel, SpinHistoryEntry, PopulationSpec, GameInfo,
+  Models/        RandomiserData, RandomiserWheel, CustomEntry, SpinHistoryEntry, PopulationSpec, GameInfo,
                  RerollProtectionOptions / RerollState / SelectionResult
   Abstractions/  IGameCatalog (+ LibrarySnapshot), IRandomSource (crypto / seeded),
                  IRandomiserStore, IClock

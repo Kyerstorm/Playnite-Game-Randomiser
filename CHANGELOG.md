@@ -3,6 +3,14 @@
 All notable changes to Game Randomiser are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+- **Custom entries.** *Add custom* puts any name on the selected wheel, even if it isn't in your library. Custom entries spin, win and appear in history like games, and stay on every kind of wheel, including strict ones, until you remove them.
+
+### Changed
+- The data file is now version 3. Your existing file is backed up before it is upgraded. If you go back to 1.1, it backs up the newer file but drops custom entries from your wheels.
+
 ## [1.1.0] - 2026-10-04
 
 ### Added
