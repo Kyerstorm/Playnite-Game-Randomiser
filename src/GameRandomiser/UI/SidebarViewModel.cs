@@ -78,7 +78,7 @@ namespace GameRandomiser.UI
         public Guid Id => Game.Id;
         public string Name => Game.Name;
         public bool IsInstalled => Game.IsInstalled;
-        public string InstallText => Game.IsInstalled ? "Installed" : "Not installed";
+        public string InstallText => Game.IsCustom ? SidebarViewModel.CustomEntryLabel : Game.IsInstalled ? "Installed" : "Not installed";
 
         /// <summary>Stays on the wheel even when it stops matching the criteria.</summary>
         public bool IsPinned { get; }
@@ -120,6 +120,9 @@ namespace GameRandomiser.UI
         public string StatusText { get => statusText; set => Set(ref statusText, value); }
         public bool CanLaunch { get => canLaunch; set => Set(ref canLaunch, value); }
         public bool CanInstall { get => canInstall; set => Set(ref canInstall, value); }
+
+        /// <summary>A custom entry has no page in the library to show.</summary>
+        public bool CanViewDetails => Game?.IsCustom != true;
 
         /// <summary>How many games could have won this spin, when reroll protection is on.</summary>
         public int? EligibleCount { get; set; }
@@ -490,6 +493,15 @@ namespace GameRandomiser.UI
                 return;
             }
 
+            if (model.Game.IsCustom)
+            {
+                context.SafeRun("restore the entry", () => context.Wheels.RestoreCustomEntry(wheel.Id, model.Game.Id, model.Game.Name));
+
+                // Refused (and explained) if the same name has been added again since.
+                model.WasRemoved = !context.Wheels.Contains(wheel.Id, model.Game.Id);
+                return;
+            }
+
             context.SafeRun("restore the game", () => context.Wheels.AddGames(wheel.Id, new[] { model.Game.Id }));
             model.WasRemoved = false;
         }
@@ -565,6 +577,13 @@ namespace GameRandomiser.UI
 
         private void UpdateWinnerStatus(WinnerViewModel model)
         {
+            if (model.Game.IsCustom)
+            {
+                model.StatusText = CustomEntryLabel;
+                model.CanLaunch = model.CanInstall = false;
+                return;
+            }
+
             var live = context.Catalog.GetPlayniteGame(model.Game.Id);
             if (live == null)
             {
@@ -914,7 +933,7 @@ namespace GameRandomiser.UI
                         Name = live?.Name ?? entry.GameName ?? "Unknown game",
                         WhenText = entry.SpunAtUtc.ToLocalTime().ToString("d MMM yyyy · HH:mm", CultureInfo.CurrentCulture),
                         InLibrary = live != null,
-                        StatusText = live == null ? "No longer in library" : live.IsInstalled ? "Installed" : "Not installed",
+                        StatusText = entry.IsCustom ? CustomEntryLabel : live == null ? "No longer in library" : live.IsInstalled ? "Installed" : "Not installed",
                         Cover = number <= 60 ? context.Images.TryGet(live?.CoverPath, 96) : null
                     });
                 }

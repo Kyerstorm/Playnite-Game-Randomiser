@@ -101,9 +101,11 @@
                             <StackPanel>
                                 <TextBlock Text="No games in this wheel" Style="{StaticResource GR.Text}" FontWeight="Bold" FontSize="17" HorizontalAlignment="Center" />
                                 <TextBlock Style="{StaticResource GR.MutedText}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,0"
-                                           Text="Add games from your Playnite library, or create an automatically populated wheel." />
+                                           Text="Add games from your Playnite library, add a custom entry, or create an automatically populated wheel." />
                                 <Button Style="{StaticResource GR.AccentButton}" Content="ADD GAMES" Margin="0,16,0,0" Padding="24,9"
                                         HorizontalAlignment="Center" Click="AddGames_Click" />
+                                <Button Style="{StaticResource GR.Button}" Content="ADD CUSTOM" Margin="0,8,0,0" Padding="24,9"
+                                        HorizontalAlignment="Center" Click="AddCustom_Click" ToolTip="Add a name that isn't in your library" />
                                 <TextBlock Style="{StaticResource GR.MutedText}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,12,0,0" FontSize="12"
                                            Text="Or right-click games in your library → Game Randomiser." />
                             </StackPanel>
@@ -303,6 +305,7 @@
                                  Text="{Binding ManageSearch, UpdateSourceTrigger=PropertyChanged, Delay=150}" AutomationProperties.Name="Search games in this wheel" />
                         <WrapPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
                             <Button Style="{StaticResource GR.AccentButton}" Content="Add games" Margin="0,0,6,6" Click="AddGames_Click" ToolTip="Pick games from your library" />
+                            <Button Style="{StaticResource GR.Button}" Content="Add custom" Margin="0,0,6,6" Click="AddCustom_Click" ToolTip="Add a name that isn't in your library" />
                             <Button Style="{StaticResource GR.Button}" Content="Remove selected" Margin="0,0,6,6" Click="RemoveSelected_Click" ToolTip="Remove the ticked games from this wheel" />
                             <Button Style="{StaticResource GR.Button}" Content="📌 Pin selected" Margin="0,0,6,6" Click="PinSelected_Click"
                                     Visibility="{Binding CanPin, Converter={StaticResource BoolToVis}}" AutomationProperties.Name="Pin selected games"
@@ -318,7 +321,7 @@
                             <Button Style="{StaticResource GR.FlatButton}" Content="← Back to wheel" Margin="0,0,6,6" Click="BackToWheel_Click" />
                         </WrapPanel>
                         <Grid>
-                            <TextBlock Text="This wheel has no games yet. Use Add games, or right-click games in your library."
+                            <TextBlock Text="This wheel has no games yet. Use Add games or Add custom, or right-click games in your library."
                                        Style="{StaticResource GR.MutedText}" TextWrapping="Wrap" Margin="4,8"
                                        Visibility="{Binding HasManageGames, Converter={StaticResource InvBoolToVis}}" />
                             <ListBox Style="{StaticResource GR.List}" ItemsSource="{Binding ManageGamesView}" AutomationProperties.Name="Games in this wheel">
@@ -463,7 +466,8 @@
                                             Visibility="{Binding CanInstall, Converter={StaticResource BoolToVis}}" ToolTip="Install with Playnite" />
                                     <Button Style="{StaticResource GR.Button}" Content="✕  Remove" Margin="4,0,0,8" Click="Remove_Click"
                                             Visibility="{Binding CanRemove, Converter={StaticResource BoolToVis}}" ToolTip="Remove from this wheel (not from your library)" />
-                                    <Button Style="{StaticResource GR.Button}" Content="ℹ  View details" Margin="0,0,4,8" Click="Details_Click" ToolTip="Show the game in your Playnite library" />
+                                    <Button Style="{StaticResource GR.Button}" Content="ℹ  View details" Margin="0,0,4,8" Click="Details_Click" ToolTip="Show the game in your Playnite library"
+                                            Visibility="{Binding CanViewDetails, Converter={StaticResource BoolToVis}}" />
                                 </UniformGrid>
                             </StackPanel>
                         </ScrollViewer>
@@ -520,7 +524,8 @@
                                     Visibility="{Binding CanRemove, Converter={StaticResource BoolToVis}}" />
                             <Button Style="{StaticResource GR.Button}" Content="Undo remove" Margin="4" Click="UndoRemove_Click"
                                     Visibility="{Binding WasRemoved, Converter={StaticResource BoolToVis}}" />
-                            <Button Style="{StaticResource GR.Button}" Content="Details" Margin="4" Click="Details_Click" />
+                            <Button Style="{StaticResource GR.Button}" Content="Details" Margin="4" Click="Details_Click"
+                                    Visibility="{Binding CanViewDetails, Converter={StaticResource BoolToVis}}" />
                             <Button Style="{StaticResource GR.FlatButton}" Content="✕" Margin="4" Click="CloseWinner_Click" ToolTip="Close" AutomationProperties.Name="Close winner" />
                         </WrapPanel>
                     </Grid>

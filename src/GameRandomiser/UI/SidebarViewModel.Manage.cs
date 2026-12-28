@@ -186,7 +186,26 @@ namespace GameRandomiser.UI
             }
         }
 
+        /// <summary>How a custom entry is described wherever a game would show its install state.</summary>
+        internal const string CustomEntryLabel = "Custom entry";
+
         public void AddGames() => context.AddGamesInteractive(ActiveWheel);
+
+        /// <summary>Asks for a name and puts it on the current wheel, whether or not the library has such a game.</summary>
+        public void AddCustomEntry()
+        {
+            var wheel = ActiveWheel;
+            if (wheel == null)
+            {
+                return;
+            }
+
+            var result = context.Api.Dialogs.SelectString("Title:", $"Add custom entry to {wheel.Name}", string.Empty);
+            if (result.Result)
+            {
+                context.SafeRun("add the custom entry", () => context.Wheels.AddCustomEntry(wheel.Id, result.SelectedString));
+            }
+        }
 
         public void RemoveCheckedGames()
         {
@@ -269,7 +288,7 @@ namespace GameRandomiser.UI
             {
                 // The one destructive switch: hand-picked and pinned games that don't match will go.
                 var answer = context.Api.Dialogs.ShowMessage(
-                    $"Keep \"{wheel.Name}\" strictly in sync with its criteria?\n\nGames that don't match \"{wheel.Population?.Description}\" will be removed from this wheel. Your Playnite library is not affected.",
+                    $"Keep \"{wheel.Name}\" strictly in sync with its criteria?\n\nGames that don't match \"{wheel.Population?.Description}\" will be removed from this wheel. Custom entries are kept. Your Playnite library is not affected.",
                     "Membership policy", MessageBoxButton.YesNo, MessageBoxImage.Question);
                 if (answer != MessageBoxResult.Yes)
                 {

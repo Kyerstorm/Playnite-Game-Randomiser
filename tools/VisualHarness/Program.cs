@@ -308,6 +308,7 @@ namespace GameRandomiser.VisualHarness
 
             DynamicWheels(plugin, games);
             RerollProtection(plugin, rpgs, single);
+            CustomEntries(plugin);
             SaveFailure(plugin, api, dataRoot, backlog);
             Shutdown(plugin, games);
             LargeLibrary();
@@ -587,6 +588,65 @@ namespace GameRandomiser.VisualHarness
             plugin.OnApplicationStopped(new Playnite.SDK.Events.OnApplicationStoppedEventArgs());
             Check("shutdown: disposing twice is harmless", true);
         }
+
+        /// <summary>A bare name is added through the UI, wins, is removed, restored and remembered in history.</summary>
+        private static void CustomEntries(GameRandomiserPlugin plugin)
+        {
+            var ctx = plugin.Context;
+            ctx.Settings.WinnerBehaviour = WinnerBehaviour.AskMe;
+            ctx.Settings.WinnerPresentation = WinnerPresentation.Card;
+            ctx.Settings.SpinDurationSeconds = 2;
+            ctx.OnSettingsSaved();
+            var wheel = ctx.Wheels.CreateWheel("Board games");
+            var window = CreateWindow(900, 800);
+            var view = Show(window, plugin);
+            var vm = (SidebarViewModel)view.DataContext;
+            Shoot(window, "40-custom-empty-wheel");
+
+            textAnswer = "Catan";
+            vm.AddCustomEntry();
+            textAnswer = null;
+            var entry = ctx.Wheels.GetWheel(wheel.Id).CustomEntries.SingleOrDefault();
+            Check("custom entry: added to the selected wheel", entry?.Name == "Catan" && ctx.Wheels.Contains(wheel.Id, entry.Id));
+            vm.AddCustomEntry();
+            Check("custom entry: cancelling the prompt adds nothing", ctx.Wheels.GetWheel(wheel.Id).GameIds.Count == 1);
+
+            view.SelectTab(SidebarTab.Manage);
+            Pump(TimeSpan.FromMilliseconds(300));
+            Check("custom entry: labelled on the Wheels tab",
+                vm.ManageGamesView.Cast<ManageGameItem>().Select(i => i.InstallText).SequenceEqual(new[] { "Custom entry" }));
+            Shoot(window, "41-custom-wheels-tab");
+
+            view.SelectTab(SidebarTab.Wheel);
+            Click(view.SpinButton);
+            Pump(TimeSpan.FromSeconds(3.2));
+            Shoot(window, "42-custom-winner");
+            var winner = vm.Winner;
+            Check("custom entry: winner card says what it is", winner?.Name == "Catan" && winner.StatusText == "Custom entry");
+            Check("custom entry: no launch, install or details", winner != null && !winner.CanLaunch && !winner.CanInstall && !winner.CanViewDetails);
+
+            vm.RemoveWinner();
+            Check("custom entry: removed", ctx.Wheels.GetWheel(wheel.Id).GameIds.Count == 0);
+            vm.UndoRemoveWinner();
+            Check("custom entry: undo restores the same entry", ctx.Wheels.Contains(wheel.Id, entry.Id) && !winner.WasRemoved);
+
+            vm.RemoveWinner();
+            view.SelectTab(SidebarTab.History);
+            Pump(TimeSpan.FromMilliseconds(300));
+            Check("custom entry: history still names it", vm.HistoryItems.Count == 1
+                && vm.HistoryItems[0].Name == "Catan" && vm.HistoryItems[0].StatusText == "Custom entry");
+            Close(window, view);
+
+            window = CreateWindow(420, 760);
+            view = Show(window, plugin);
+            view.SelectTab(SidebarTab.Manage);
+            Pump(TimeSpan.FromMilliseconds(300));
+            Shoot(window, "43-custom-wheels-tab-narrow");
+            Close(window, view);
+        }
+
+        /// <summary>What the text prompt returns; null means the user cancelled.</summary>
+        private static string textAnswer;
 
         /// <summary>14. A 10,000-game library: refreshes must not stall the UI thread.</summary>
         private static void LargeLibrary()
@@ -939,6 +999,9 @@ namespace GameRandomiser.VisualHarness
                 .Callback((string m, string c, MessageBoxButton b, MessageBoxImage i) => Log.Add("dialog: " + m.Replace("\n", " ")));
             dialogs.Setup(d => d.ShowMessage(It.IsAny<string>(), It.IsAny<string>()))
                 .Callback((string m, string c) => Log.Add("dialog: " + m.Replace("\n", " ")));
+
+            dialogs.Setup(d => d.SelectString(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                .Returns(() => new StringSelectionDialogResult(textAnswer != null, textAnswer));
 
             var api = new Mock<IPlayniteAPI> { DefaultValue = DefaultValue.Mock };
             api.Setup(a => a.Dialogs).Returns(dialogs.Object);
