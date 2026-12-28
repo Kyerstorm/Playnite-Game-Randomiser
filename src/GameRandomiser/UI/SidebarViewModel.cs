@@ -481,7 +481,12 @@ namespace GameRandomiser.UI
 
             context.SafeRun("remove the game", () => context.Wheels.RemoveGames(wheel.Id, new[] { model.Game.Id }));
             model.WasRemoved = true;
-            HideWinner();
+            if (!model.Game.IsCustom)
+            {
+                HideWinner();
+            }
+
+            // A removed custom entry can't be picked from the library again, so the card stays to offer Undo.
         }
 
         public void UndoRemoveWinner()

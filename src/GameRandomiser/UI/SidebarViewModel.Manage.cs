@@ -161,7 +161,7 @@ namespace GameRandomiser.UI
             }
 
             var answer = context.Api.Dialogs.ShowMessage(
-                $"Delete the \"{wheel.Name}\" wheel and its spin history?\n\nYour games stay in your Playnite library.",
+                $"Delete the \"{wheel.Name}\" wheel and its spin history?\n\nYour games stay in your Playnite library.{CustomEntryLossWarning(wheel)}",
                 "Delete wheel", MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (answer == MessageBoxResult.Yes)
             {
@@ -178,13 +178,17 @@ namespace GameRandomiser.UI
             }
 
             var answer = context.Api.Dialogs.ShowMessage(
-                $"Remove all {wheel.GameIds.Count} games from \"{wheel.Name}\"?\n\nThis does not affect your Playnite library.",
+                $"Remove all {wheel.GameIds.Count} games from \"{wheel.Name}\"?\n\nThis does not affect your Playnite library.{CustomEntryLossWarning(wheel)}",
                 "Clear wheel", MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (answer == MessageBoxResult.Yes)
             {
                 context.SafeRun("clear the wheel", () => context.Wheels.ClearGames(wheel.Id));
             }
         }
+
+        /// <summary>Unlike games, custom entries exist only on the wheel, so confirmations must say they'll be lost.</summary>
+        private static string CustomEntryLossWarning(RandomiserWheel wheel) =>
+            wheel.CustomEntries.Count == 0 ? string.Empty : " Custom entries will be deleted.";
 
         /// <summary>How a custom entry is described wherever a game would show its install state.</summary>
         internal const string CustomEntryLabel = "Custom entry";

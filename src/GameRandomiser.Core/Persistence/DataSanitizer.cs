@@ -56,7 +56,7 @@ namespace GameRandomiser.Core.Persistence
                     .Distinct()
                     .ToList();
                 CleanCustomEntries(wheel);
-                wheel.History =(wheel.History ?? new List<SpinHistoryEntry>())
+                wheel.History = (wheel.History ?? new List<SpinHistoryEntry>())
                     .Where(h => h != null && h.GameId != Guid.Empty)
                     .OrderByDescending(h => h.SpunAtUtc)
                     .ToList();

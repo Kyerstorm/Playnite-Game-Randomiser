@@ -626,7 +626,10 @@ namespace GameRandomiser.VisualHarness
             Check("custom entry: no launch, install or details", winner != null && !winner.CanLaunch && !winner.CanInstall && !winner.CanViewDetails);
 
             vm.RemoveWinner();
+            Pump(TimeSpan.FromMilliseconds(500));
             Check("custom entry: removed", ctx.Wheels.GetWheel(wheel.Id).GameIds.Count == 0);
+            Check("custom entry: the card stays open to offer Undo", view.WinnerOverlay.Visibility == Visibility.Visible && winner.WasRemoved);
+            Shoot(window, "44-custom-winner-removed");
             vm.UndoRemoveWinner();
             Check("custom entry: undo restores the same entry", ctx.Wheels.Contains(wheel.Id, entry.Id) && !winner.WasRemoved);
 
@@ -635,6 +638,17 @@ namespace GameRandomiser.VisualHarness
             Pump(TimeSpan.FromMilliseconds(300));
             Check("custom entry: history still names it", vm.HistoryItems.Count == 1
                 && vm.HistoryItems[0].Name == "Catan" && vm.HistoryItems[0].StatusText == "Custom entry");
+
+            var azul = ctx.Wheels.AddCustomEntry(wheel.Id, "Azul").ToGameInfo();
+            Check("custom entry: hovering names it as custom", WheelControl.HoverText(azul) == "Azul (custom entry)");
+            vm.ClearWheel();
+            Check("custom entry: clearing warns that it will be deleted", Log.Last(l => l.StartsWith("dialog:")).Contains("Custom entries will be deleted."));
+            var doomed = ctx.Wheels.DuplicateWheel(wheel.Id);
+            ctx.Wheels.AddCustomEntry(doomed.Id, "Azul");
+            vm.DeleteWheel();
+            Check("custom entry: deleting the wheel warns that it will be deleted", ctx.Wheels.GetWheel(doomed.Id) == null
+                && Log.Last(l => l.StartsWith("dialog:")).Contains("Custom entries will be deleted."));
+            ctx.Wheels.SetActiveWheel(wheel.Id);
             Close(window, view);
 
             window = CreateWindow(420, 760);

@@ -196,10 +196,14 @@ namespace GameRandomiser.UI
             if (index != hoverIndex)
             {
                 hoverIndex = index;
-                var game = entries[index];
-                ToolTip = game.IsInstalled ? game.Name : game.Name + " (not installed)";
+                ToolTip = HoverText(entries[index]);
             }
         }
+
+        internal static string HoverText(GameInfo game) =>
+            game.IsCustom ? game.Name + " (custom entry)"
+            : game.IsInstalled ? game.Name
+            : game.Name + " (not installed)";
 
         private void OnFrame(object sender, EventArgs e)
         {
