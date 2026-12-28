@@ -260,10 +260,10 @@ namespace GameRandomiser.Core.Services
                         throw new InvalidPopulationRuleException(problem);
                     }
 
-                    if (libraryIsEmpty && capture.GameIds.Count > 0)
+                    if (libraryIsEmpty && capture.GameIds.Count > capture.CustomEntries.Count)
                     {
-                        // Deleted games are removed from wheels as they go, so a wheel that still has games
-                        // while the library reports none means the library wasn't readable. Don't empty it.
+                        // Deleted games are removed from wheels as they go, so a wheel that still has library
+                        // games while the library reports none means it wasn't readable. Don't empty the wheel.
                         throw new LibraryUnavailableException("The library returned no games.");
                     }
 

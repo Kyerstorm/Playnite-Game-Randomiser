@@ -44,6 +44,10 @@ namespace GameRandomiser.Core.Services
         public IReadOnlyList<Guid> GameIds { get; internal set; } = new Guid[0];
         public IReadOnlyList<Guid> PinnedGameIds { get; internal set; } = new Guid[0];
         public IReadOnlyList<Guid> ExcludedGameIds { get; internal set; } = new Guid[0];
+
+        /// <summary>The wheel's custom entries, which every refresh keeps.</summary>
+        public IReadOnlyList<GameInfo> CustomEntries { get; internal set; } = new GameInfo[0];
+
         public SortMode SortMode { get; internal set; }
         public RefreshReason Reason { get; internal set; }
 
@@ -160,6 +164,10 @@ namespace GameRandomiser.Core.Services
             var desired = new HashSet<Guid>();
             var dynamic = capture.Policy != MembershipPolicy.ManualSnapshot;
 
+            // Criteria only govern library games: custom entries keep their place under every policy.
+            var custom = capture.CustomEntries.ToDictionary(e => e.Id);
+            desired.UnionWith(custom.Keys);
+
             // Removals the user made only mean something on a dynamic wheel.
             var excluded = dynamic ? new HashSet<Guid>(capture.ExcludedGameIds) : new HashSet<Guid>();
 
@@ -233,7 +241,8 @@ namespace GameRandomiser.Core.Services
                 else
                 {
                     result.AddRange(additions);
-                    result = WheelOrdering.Order(result, capture.SortMode, library.TryGet);
+                    result = WheelOrdering.Order(result, capture.SortMode,
+                        id => custom.TryGetValue(id, out var entry) ? entry : library.TryGet(id));
                 }
             }
 

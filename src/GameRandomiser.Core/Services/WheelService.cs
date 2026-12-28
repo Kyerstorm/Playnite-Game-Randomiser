@@ -760,6 +760,7 @@ namespace GameRandomiser.Core.Services
                 GameIds = wheel.GameIds.ToArray(),
                 PinnedGameIds = wheel.PinnedGameIds.ToArray(),
                 ExcludedGameIds = wheel.ExcludedGameIds.ToArray(),
+                CustomEntries = wheel.CustomEntries.Select(e => e.ToGameInfo()).ToArray(),
                 SortMode = wheel.SortMode,
                 Reason = reason,
                 PinUnmatched = pinUnmatched

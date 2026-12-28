@@ -254,4 +254,125 @@ namespace GameRandomiser.Core.Tests
             Assert.Equal("Catan", recorded.GameName);
         }
     }
+
+    public class CustomEntryRefreshTests
+    {
+        private readonly FakeCatalog catalog = new FakeCatalog();
+        private readonly ManualScheduler scheduler = new ManualScheduler();
+        private readonly List<WheelRefreshResult> results = new List<WheelRefreshResult>();
+        private readonly WheelService wheels;
+        private readonly PopulationEngine engine;
+        private readonly RefreshCoordinator coordinator;
+        private readonly GameInfo alpha, bravo, charlie;
+
+        public CustomEntryRefreshTests()
+        {
+            var clock = new FixedClock();
+            alpha = catalog.Add("Alpha", g => g.IsInstalled = true);
+            bravo = catalog.Add("Bravo", g => g.IsInstalled = true);
+            charlie = catalog.Add("Charlie");
+            wheels = Build.Service(catalog, clock: clock);
+            engine = new PopulationEngine(catalog, clock: clock);
+            coordinator = new RefreshCoordinator(wheels, engine, catalog, scheduler, new SeededRandomSource(7), new RecordingReporter());
+            coordinator.Completed += (s, e) => results.AddRange(e.Results);
+        }
+
+        private RandomiserWheel Installed(MembershipPolicy policy)
+        {
+            var spec = new PopulationSpec { Source = PopulationSource.Installed };
+            return wheels.CreateWheel("Installed", engine.Evaluate(spec).Select(g => g.Id), population: spec, policy: policy);
+        }
+
+        private void LibraryChanged(LibraryFields fields)
+        {
+            coordinator.InvalidateLibrary(fields);
+            scheduler.FireDebounce();
+        }
+
+        [Theory]
+        [InlineData(MembershipPolicy.ManualSnapshot)]
+        [InlineData(MembershipPolicy.StrictCriteria)]
+        [InlineData(MembershipPolicy.CriteriaPlusPinned)]
+        public void CustomEntry_SurvivesAManualRefresh_UnderEveryPolicy(MembershipPolicy policy)
+        {
+            var wheel = Installed(policy);
+            var entry = wheels.AddCustomEntry(wheel.Id, "Azul");
+            charlie.IsInstalled = true;
+
+            coordinator.InvalidateWheel(wheel.Id, RefreshReason.Manual);
+            coordinator.Flush();
+
+            Assert.Contains(charlie.Id, wheel.GameIds);
+            Assert.Contains(entry.Id, wheel.GameIds);
+            Assert.Equal(new[] { "Alpha", "Azul", "Bravo", "Charlie" }, wheels.ResolveEntries(wheel.Id).Select(g => g.Name));
+            Assert.Empty(wheel.PinnedGameIds);
+        }
+
+        [Fact]
+        public void StrictWheel_WithNoMatches_KeepsOnlyTheCustomEntry()
+        {
+            var wheel = Installed(MembershipPolicy.StrictCriteria);
+            var entry = wheels.AddCustomEntry(wheel.Id, "Azul");
+            alpha.IsInstalled = bravo.IsInstalled = false;
+            LibraryChanged(LibraryFields.Installed);
+            Assert.Equal(new[] { entry.Id }, wheel.GameIds);
+        }
+
+        [Fact]
+        public void RemovedCustomEntry_StaysGone_AndIsNotARestorableGame()
+        {
+            var wheel = Installed(MembershipPolicy.StrictCriteria);
+            var entry = wheels.AddCustomEntry(wheel.Id, "Azul");
+            wheels.RemoveGames(wheel.Id, new[] { entry.Id });
+            charlie.IsInstalled = true;
+            LibraryChanged(LibraryFields.Installed);
+            Assert.DoesNotContain(entry.Id, wheel.GameIds);
+            Assert.Empty(wheel.ExcludedGameIds);
+        }
+
+        [Fact]
+        public void SwitchingSnapshotToPinned_DoesNotPinCustomEntries()
+        {
+            var wheel = Installed(MembershipPolicy.ManualSnapshot);
+            var entry = wheels.AddCustomEntry(wheel.Id, "Azul");
+            wheels.SetMembershipPolicy(wheel.Id, MembershipPolicy.CriteriaPlusPinned);
+            coordinator.InvalidateWheel(wheel.Id, RefreshReason.RulesChanged, pinUnmatched: true);
+            coordinator.Flush();
+
+            Assert.Contains(entry.Id, wheel.GameIds);
+            Assert.Equal(0, wheels.PinGames(wheel.Id, new[] { entry.Id }));
+            Assert.Empty(wheel.PinnedGameIds);
+        }
+
+        [Fact]
+        public void EntryAddedWhileARefreshIsRunning_IsNotLost()
+        {
+            var wheel = Installed(MembershipPolicy.StrictCriteria);
+            charlie.IsInstalled = true;
+            scheduler.HoldWork = true;
+            LibraryChanged(LibraryFields.Installed);
+
+            var entry = wheels.AddCustomEntry(wheel.Id, "Azul");
+            while (scheduler.PendingWork > 0) { scheduler.CompleteNext(); }
+
+            Assert.Contains(entry.Id, wheel.GameIds);
+            Assert.Contains(charlie.Id, wheel.GameIds);
+        }
+
+        [Fact]
+        public void EmptyLibrary_IsNotAFailure_WhenOnlyCustomEntriesRemain()
+        {
+            var wheel = Installed(MembershipPolicy.StrictCriteria);
+            wheels.AddCustomEntry(wheel.Id, "Azul");
+            var all = catalog.GetAllGames().Select(g => g.Id).ToList();
+            all.ForEach(catalog.Remove);
+            wheels.ForgetGames(all);
+            results.Clear();
+
+            LibraryChanged(LibraryFields.Collection);
+
+            Assert.DoesNotContain(results, r => r.Kind == RefreshResultKind.Failed);
+            Assert.Single(wheel.GameIds);
+        }
+    }
 }
