@@ -85,7 +85,7 @@ namespace GameRandomiser.Core.Services
     /// the next successful save writes everything.
     /// Not thread-safe: call from the UI thread.
     /// </summary>
-    public sealed class WheelService
+    public sealed partial class WheelService
     {
         public const int MaxNameLength = 60;
 
@@ -238,6 +238,7 @@ namespace GameRandomiser.Core.Services
                 Name = MakeUniqueName(source.Name + " (copy)"),
                 Icon = source.Icon,
                 GameIds = new List<Guid>(source.GameIds),
+                CustomEntries = source.CustomEntries.Select(e => e.Clone()).ToList(),
                 SortMode = source.SortMode,
                 Population = source.Population?.Clone(),
                 MembershipPolicy = source.MembershipPolicy,
@@ -346,6 +347,7 @@ namespace GameRandomiser.Core.Services
         /// <summary>
         /// Removes games. On a dynamic wheel the removal is remembered, so a game stays off the wheel
         /// even while it still matches the criteria (until it is added back or removals are restored).
+        /// Custom entries are simply deleted; <see cref="RestoreCustomEntry"/> undoes that.
         /// </summary>
         public int RemoveGames(Guid wheelId, IEnumerable<Guid> gameIds)
         {
@@ -356,6 +358,7 @@ namespace GameRandomiser.Core.Services
             if (removed > 0)
             {
                 RememberRemoval(wheel, removedIds);
+                wheel.CustomEntries.RemoveAll(e => toRemove.Contains(e.Id));
                 Touch(wheel);
                 Commit(WheelChangeKind.EntriesChanged, wheelId);
             }
@@ -373,6 +376,7 @@ namespace GameRandomiser.Core.Services
             }
 
             RememberRemoval(wheel, wheel.GameIds);
+            wheel.CustomEntries.Clear();
             wheel.GameIds.Clear();
             Touch(wheel);
             Commit(WheelChangeKind.EntriesChanged, wheelId);
@@ -562,7 +566,7 @@ namespace GameRandomiser.Core.Services
             var result = new List<GameInfo>(wheel.GameIds.Count);
             foreach (var id in wheel.GameIds)
             {
-                var game = catalog.TryGet(id);
+                var game = ResolveMember(wheel, id);
                 if (game != null && !game.IsHidden)
                 {
                     result.Add(game);
@@ -579,7 +583,7 @@ namespace GameRandomiser.Core.Services
             var changed = new List<Guid>();
             foreach (var wheel in data.Wheels)
             {
-                var removed = wheel.GameIds.RemoveAll(id => !catalog.IsEligible(id));
+                var removed = wheel.GameIds.RemoveAll(id => wheel.FindCustomEntry(id) == null && !catalog.IsEligible(id));
 
                 // Pins and remembered removals survive a game being hidden, but not it leaving the library.
                 var forgotten = wheel.PinnedGameIds.RemoveAll(id => catalog.TryGet(id) == null)
@@ -891,21 +895,26 @@ namespace GameRandomiser.Core.Services
                 return result;
             }
 
+            Place(wheel, toAdd);
+            result.Added = toAdd.Count;
+            return result;
+        }
+
+        /// <summary>Puts new members where the wheel's arrangement wants them.</summary>
+        private void Place(RandomiserWheel wheel, IEnumerable<Guid> newIds)
+        {
             if (wheel.SortMode == SortMode.Random)
             {
-                foreach (var id in toAdd)
+                foreach (var id in newIds)
                 {
                     wheel.GameIds.Insert(random.NextInt(wheel.GameIds.Count + 1), id);
                 }
             }
             else
             {
-                wheel.GameIds.AddRange(toAdd);
+                wheel.GameIds.AddRange(newIds);
                 ApplyOrdering(wheel);
             }
-
-            result.Added = toAdd.Count;
-            return result;
         }
 
         private static void RememberRemoval(RandomiserWheel wheel, IEnumerable<Guid> removedIds)
@@ -918,7 +927,8 @@ namespace GameRandomiser.Core.Services
             var excluded = new HashSet<Guid>(wheel.ExcludedGameIds);
             foreach (var id in removedIds)
             {
-                if (excluded.Add(id))
+                // Criteria can't bring a custom entry back, so there is nothing to remember.
+                if (wheel.FindCustomEntry(id) == null && excluded.Add(id))
                 {
                     wheel.ExcludedGameIds.Add(id);
                 }
@@ -929,7 +939,7 @@ namespace GameRandomiser.Core.Services
         {
             if (wheel.SortMode != SortMode.Random)
             {
-                wheel.GameIds = WheelOrdering.Order(wheel.GameIds, wheel.SortMode, catalog.TryGet);
+                wheel.GameIds = WheelOrdering.Order(wheel.GameIds, wheel.SortMode, id => ResolveMember(wheel, id));
             }
         }
 

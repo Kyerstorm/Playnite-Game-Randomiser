@@ -32,6 +32,7 @@ namespace GameRandomiser.Core.Services
             {
                 GameId = winner.Id,
                 GameName = winner.Name,
+                IsCustom = winner.IsCustom,
                 SpunAtUtc = wheels.Clock.UtcNow
             };
 

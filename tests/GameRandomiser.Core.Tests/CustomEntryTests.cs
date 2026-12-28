@@ -95,4 +95,163 @@ namespace GameRandomiser.Core.Tests
             Assert.Equal(new[] { good, orphan }, data.Wheels[1].GameIds); // an orphan rejoins the wheel
         }
     }
+
+    public class CustomEntryWheelTests
+    {
+        private readonly FakeCatalog catalog = new FakeCatalog();
+
+        [Fact]
+        public void AddedEntry_IsResolved_AndSurvivesStartupCleanup()
+        {
+            var service = Build.Service(catalog);
+            var wheel = service.CreateWheel("A");
+            var entry = service.AddCustomEntry(wheel.Id, "  Catan ");
+
+            Assert.Equal(0, service.CleanupInvalidEntries());
+            var shown = Assert.Single(service.ResolveEntries(wheel.Id));
+            Assert.Equal(entry.Id, shown.Id);
+            Assert.Equal("Catan", shown.Name);
+            Assert.True(shown.IsCustom);
+        }
+
+        [Fact]
+        public void RefusedNames_ExplainWhy_AndChangeNothing()
+        {
+            var service = Build.Service(catalog);
+            var wheel = service.CreateWheel("A");
+            service.AddCustomEntry(wheel.Id, "Catan");
+
+            Assert.Equal("Please enter a name for the custom entry.",
+                Assert.Throws<ArgumentException>(() => service.AddCustomEntry(wheel.Id, " \t ")).Message);
+            Assert.Equal("Custom entry names can be at most 100 characters.",
+                Assert.Throws<ArgumentException>(() => service.AddCustomEntry(wheel.Id, new string('x', 101))).Message);
+            Assert.Equal("This wheel already has a custom entry named \"CATAN\".",
+                Assert.Throws<ArgumentException>(() => service.AddCustomEntry(wheel.Id, "CATAN")).Message);
+            Assert.Single(wheel.GameIds);
+
+            service.AddCustomEntry(wheel.Id, new string('x', 100)); // the limit itself is allowed
+        }
+
+        [Fact]
+        public void SameNameAsLibraryGame_IsASeparateEntry()
+        {
+            var service = Build.Service(catalog);
+            var wheel = service.CreateWheel("A", new[] { catalog.Add("Hades").Id });
+            service.AddCustomEntry(wheel.Id, "Hades");
+            Assert.Equal(2, service.ResolveEntries(wheel.Id).Count);
+        }
+
+        [Fact]
+        public void SameName_IsAllowedOnAnotherWheel()
+        {
+            var service = Build.Service(catalog);
+            service.AddCustomEntry(service.CreateWheel("A").Id, "Catan");
+            var other = service.CreateWheel("B");
+            service.AddCustomEntry(other.Id, "Catan");
+            Assert.Single(other.CustomEntries);
+        }
+
+        [Theory]
+        [InlineData(SortMode.Alphabetical, new[] { "Alpha", "Mid", "Zed" })]
+        [InlineData(SortMode.Library, new[] { "Zed", "Alpha", "Mid" })]
+        public void Ordering_PlacesCustomEntries(SortMode mode, string[] expected)
+        {
+            var zed = catalog.Add("Zed");
+            var alpha = catalog.Add("Alpha");
+            var service = Build.Service(catalog);
+            var wheel = service.CreateWheel("A", new[] { zed.Id, alpha.Id }, mode);
+            service.AddCustomEntry(wheel.Id, "Mid");
+            Assert.Equal(expected, service.ResolveEntries(wheel.Id).Select(g => g.Name));
+        }
+
+        [Fact]
+        public void RandomOrder_KeepsEveryEntry()
+        {
+            var service = Build.Service(catalog);
+            var wheel = service.CreateWheel("A", new[] { catalog.Add("X").Id, catalog.Add("Y").Id }, SortMode.Random);
+            service.AddCustomEntry(wheel.Id, "Catan");
+            service.Shuffle(wheel.Id);
+            Assert.Equal(new[] { "Catan", "X", "Y" }, service.ResolveEntries(wheel.Id).Select(g => g.Name).OrderBy(n => n));
+        }
+
+        [Fact]
+        public void RemoveThenRestore_BringsBackTheSameEntry()
+        {
+            var service = Build.Service(catalog);
+            var wheel = service.CreateWheel("A");
+            var entry = service.AddCustomEntry(wheel.Id, "Catan");
+
+            Assert.Equal(1, service.RemoveGames(wheel.Id, new[] { entry.Id }));
+            Assert.Empty(wheel.CustomEntries);
+
+            service.RestoreCustomEntry(wheel.Id, entry.Id, "Catan");
+            service.RestoreCustomEntry(wheel.Id, entry.Id, "Catan"); // harmless twice
+            Assert.Equal(entry.Id, Assert.Single(service.ResolveEntries(wheel.Id)).Id);
+        }
+
+        [Fact]
+        public void Restore_IsRefused_WhenTheNameWasAddedAgain()
+        {
+            var service = Build.Service(catalog);
+            var wheel = service.CreateWheel("A");
+            var entry = service.AddCustomEntry(wheel.Id, "Catan");
+            service.RemoveGames(wheel.Id, new[] { entry.Id });
+            service.AddCustomEntry(wheel.Id, "Catan");
+
+            Assert.Throws<ArgumentException>(() => service.RestoreCustomEntry(wheel.Id, entry.Id, "Catan"));
+            Assert.Single(wheel.GameIds);
+        }
+
+        [Fact]
+        public void Clear_RemovesCustomEntries()
+        {
+            var service = Build.Service(catalog);
+            var wheel = service.CreateWheel("A");
+            service.AddCustomEntry(wheel.Id, "Catan");
+            Assert.Equal(1, service.ClearGames(wheel.Id));
+            Assert.Empty(wheel.CustomEntries);
+        }
+
+        [Fact]
+        public void Duplicate_CopiesEntries_Independently()
+        {
+            var service = Build.Service(catalog);
+            var wheel = service.CreateWheel("A");
+            var entry = service.AddCustomEntry(wheel.Id, "Catan");
+            var copy = service.DuplicateWheel(wheel.Id);
+            service.RemoveGames(wheel.Id, new[] { entry.Id });
+
+            Assert.Equal("Catan", Assert.Single(service.ResolveEntries(copy.Id)).Name);
+            Assert.NotSame(entry, copy.CustomEntries.Single());
+        }
+
+        [Fact]
+        public void DeletingOrHidingLibraryGames_LeavesCustomEntries()
+        {
+            var gone = catalog.Add("Gone");
+            var hidden = catalog.Add("Hidden later");
+            var service = Build.Service(catalog);
+            var wheel = service.CreateWheel("A", new[] { gone.Id, hidden.Id });
+            service.AddCustomEntry(wheel.Id, "Catan");
+
+            catalog.Remove(gone.Id);
+            service.ForgetGames(new[] { gone.Id });
+            hidden.IsHidden = true;
+            service.RemoveGamesFromAllWheels(new[] { hidden.Id });
+            service.CleanupInvalidEntries();
+
+            Assert.Equal("Catan", Assert.Single(service.ResolveEntries(wheel.Id)).Name);
+        }
+
+        [Fact]
+        public void History_RecordsThatTheWinnerWasCustom()
+        {
+            var service = Build.Service(catalog);
+            var wheel = service.CreateWheel("A");
+            service.AddCustomEntry(wheel.Id, "Catan");
+            var recorded = new HistoryService(service).Record(wheel.Id, service.ResolveEntries(wheel.Id).Single());
+            Assert.True(recorded.IsCustom);
+            Assert.Equal("Catan", recorded.GameName);
+        }
+    }
 }
