@@ -11,7 +11,7 @@ namespace GameRandomiser.Core.Models
     public class RandomiserData
     {
         /// <summary>Bump when the persisted shape changes and add a step to DataMigrator.</summary>
-        public const int CurrentSchemaVersion = 2;
+        public const int CurrentSchemaVersion = 3;
 
         public int SchemaVersion { get; set; } = CurrentSchemaVersion;
 
@@ -30,10 +30,17 @@ namespace GameRandomiser.Core.Models
         public string Icon { get; set; } = "🎲";
 
         /// <summary>
-        /// Current membership: Playnite game ids in physical wheel order. Metadata is always resolved live.
+        /// Current membership in physical wheel order: Playnite game ids, whose metadata is always resolved
+        /// live, and the ids of <see cref="CustomEntries"/>.
         /// For dynamic wheels this is the last successfully reconciled list.
         /// </summary>
         public List<Guid> GameIds { get; set; } = new List<Guid>();
+
+        /// <summary>
+        /// Names the user added that aren't library games. Criteria never affect them: they stay on the
+        /// wheel, whatever its policy, until the user removes them.
+        /// </summary>
+        public List<CustomEntry> CustomEntries { get; set; } = new List<CustomEntry>();
 
         public SortMode SortMode { get; set; } = SortMode.Alphabetical;
 
@@ -74,6 +81,9 @@ namespace GameRandomiser.Core.Models
         /// </summary>
         [JsonIgnore]
         internal int Revision { get; set; }
+
+        /// <summary>The custom entry with this id, or null if it is a library game or not on the wheel.</summary>
+        public CustomEntry FindCustomEntry(Guid id) => CustomEntries.Find(e => e.Id == id);
     }
 
     public class SpinHistoryEntry
@@ -85,6 +95,9 @@ namespace GameRandomiser.Core.Models
         /// so history stays readable; live data is preferred whenever the game still exists.
         /// </summary>
         public string GameName { get; set; }
+
+        /// <summary>The winner was a custom entry, so it was never expected to be in the library.</summary>
+        public bool IsCustom { get; set; }
 
         public DateTime SpunAtUtc { get; set; }
     }

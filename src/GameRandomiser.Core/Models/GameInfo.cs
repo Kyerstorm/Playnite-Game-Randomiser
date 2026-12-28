@@ -17,6 +17,9 @@ namespace GameRandomiser.Core.Models
         public bool IsInstalled { get; set; }
         public bool IsHidden { get; set; }
 
+        /// <summary>A name the user typed in, not a library game. See <see cref="CustomEntry"/>.</summary>
+        public bool IsCustom { get; set; }
+
         /// <summary>Absolute path to cover art, or null if none.</summary>
         public string CoverPath { get; set; }
 

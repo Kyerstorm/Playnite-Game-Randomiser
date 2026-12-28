@@ -64,7 +64,7 @@ namespace GameRandomiser.Core.Persistence
         /// <summary>Migrator with all production steps registered.</summary>
         public static DataMigrator CreateDefault()
         {
-            return new DataMigrator().AddStep(1, UpgradeV1ToV2);
+            return new DataMigrator().AddStep(1, UpgradeV1ToV2).AddStep(2, UpgradeV2ToV3);
         }
 
         /// <summary>
@@ -103,6 +103,26 @@ namespace GameRandomiser.Core.Persistence
                 if (wheel[nameof(RandomiserWheel.ExcludedGameIds)] == null)
                 {
                     wheel[nameof(RandomiserWheel.ExcludedGameIds)] = new JArray();
+                }
+            }
+        }
+
+        /// <summary>
+        /// v3 introduces custom entries. Existing wheels simply have none; the version bump makes older
+        /// builds back the file up before they drop entries they don't know about.
+        /// </summary>
+        private static void UpgradeV2ToV3(JObject document)
+        {
+            if (!(document[nameof(RandomiserData.Wheels)] is JArray wheels))
+            {
+                return;
+            }
+
+            foreach (var token in wheels)
+            {
+                if (token is JObject wheel && wheel[nameof(RandomiserWheel.CustomEntries)] == null)
+                {
+                    wheel[nameof(RandomiserWheel.CustomEntries)] = new JArray();
                 }
             }
         }

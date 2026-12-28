@@ -16,6 +16,24 @@ namespace GameRandomiser.Core.Persistence
         private static List<Guid> CleanIds(List<Guid> ids) =>
             (ids ?? new List<Guid>()).Where(id => id != Guid.Empty).Distinct().ToList();
 
+        /// <summary>Drops unusable custom entries and puts any that lost their place back on the wheel.</summary>
+        private static void CleanCustomEntries(RandomiserWheel wheel)
+        {
+            var seen = new HashSet<Guid>();
+            var clean = new List<CustomEntry>();
+            foreach (var entry in (wheel.CustomEntries ?? new List<CustomEntry>()).Where(e => e != null && e.Id != Guid.Empty))
+            {
+                entry.Name = CustomEntry.CleanName(entry.Name);
+                if (entry.Name.Length > 0 && seen.Add(entry.Id))
+                {
+                    clean.Add(entry);
+                }
+            }
+
+            wheel.CustomEntries = clean;
+            wheel.GameIds.AddRange(clean.Select(e => e.Id).Except(wheel.GameIds).ToList());
+        }
+
         public static RandomiserData Sanitize(RandomiserData data)
         {
             data = data ?? new RandomiserData();
@@ -37,7 +55,8 @@ namespace GameRandomiser.Core.Persistence
                     .Where(id => id != Guid.Empty)
                     .Distinct()
                     .ToList();
-                wheel.History = (wheel.History ?? new List<SpinHistoryEntry>())
+                CleanCustomEntries(wheel);
+                wheel.History =(wheel.History ?? new List<SpinHistoryEntry>())
                     .Where(h => h != null && h.GameId != Guid.Empty)
                     .OrderByDescending(h => h.SpunAtUtc)
                     .ToList();
