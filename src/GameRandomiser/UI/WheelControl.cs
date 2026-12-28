@@ -105,6 +105,7 @@ namespace GameRandomiser.UI
 
             entries = newEntries ?? new GameInfo[0];
             highlightIndex = null;
+            hoverIndex = -1; // the same segment may now be another entry, or have another name
             System.Windows.Automation.AutomationProperties.SetName(this, $"Game wheel, {entries.Count} games");
             QueueRebuild();
         }

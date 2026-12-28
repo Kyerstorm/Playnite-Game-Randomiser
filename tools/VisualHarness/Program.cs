@@ -309,6 +309,7 @@ namespace GameRandomiser.VisualHarness
             DynamicWheels(plugin, games);
             RerollProtection(plugin, rpgs, single);
             CustomEntries(plugin);
+            Nicknames(plugin, games);
             SaveFailure(plugin, api, dataRoot, backlog);
             Shutdown(plugin, games);
             LargeLibrary();
@@ -656,6 +657,73 @@ namespace GameRandomiser.VisualHarness
             view.SelectTab(SidebarTab.Manage);
             Pump(TimeSpan.FromMilliseconds(300));
             Shoot(window, "43-custom-wheels-tab-narrow");
+            Close(window, view);
+        }
+
+        /// <summary>A library game is renamed on one wheel, wins under its nickname as the real game, and is reset.</summary>
+        private static void Nicknames(GameRandomiserPlugin plugin, List<Game> games)
+        {
+            var ctx = plugin.Context;
+            var game = games.First(g => !g.Hidden && g.IsInstalled);
+            var libraryName = game.Name;
+            var wheel = ctx.Wheels.CreateWheel("Nicknames", new[] { game.Id });
+            var custom = ctx.Wheels.AddCustomEntry(wheel.Id, "Catna");
+            var window = CreateWindow(900, 800);
+            var view = Show(window, plugin);
+            var vm = (SidebarViewModel)view.DataContext;
+            Func<Guid, ManageGameItem> item = id => vm.ManageGamesView.Cast<ManageGameItem>().Single(i => i.Id == id);
+            view.SelectTab(SidebarTab.Manage);
+            Pump(TimeSpan.FromMilliseconds(300));
+
+            Check("rename: disabled with nothing ticked", !view.RenameSelectedButton.IsEnabled);
+            vm.SetAllChecked(true);
+            Check("rename: disabled with two ticked", !view.RenameSelectedButton.IsEnabled);
+            vm.SetAllChecked(false);
+            item(game.Id).IsChecked = true;
+            Check("rename: enabled with one ticked", view.RenameSelectedButton.IsEnabled);
+
+            vm.RenameCheckedEntry();
+            Check("rename: cancelling the prompt changes nothing", item(game.Id).Name == libraryName);
+            textAnswer = "My nickname";
+            vm.RenameCheckedEntry();
+            Check("rename: shown under the nickname, with the library name as a tooltip",
+                item(game.Id).Name == "My nickname" && item(game.Id).LibraryNameText == "In your library: " + libraryName);
+            Check("rename: the Playnite library is untouched", game.Name == libraryName);
+            vm.ManageSearch = libraryName;
+            Check("rename: search still finds the library name", vm.ManageGamesView.Cast<ManageGameItem>().Single().Id == game.Id);
+            vm.ManageSearch = "nickname";
+            Check("rename: search finds the nickname", vm.ManageGamesView.Cast<ManageGameItem>().Single().Id == game.Id);
+            vm.ManageSearch = string.Empty;
+
+            vm.SetAllChecked(false);
+            item(custom.Id).IsChecked = true;
+            textAnswer = "Catan";
+            vm.RenameCheckedEntry();
+            Check("rename: fixes a custom entry's name", item(custom.Id).Name == "Catan" && item(custom.Id).LibraryNameText == null);
+            Pump(TimeSpan.FromMilliseconds(300));
+            Shoot(window, "45-rename-wheels-tab");
+
+            ctx.Wheels.RemoveGames(wheel.Id, new[] { custom.Id });
+            view.SelectTab(SidebarTab.Wheel);
+            Click(view.SpinButton);
+            Pump(TimeSpan.FromSeconds(3.2));
+            Shoot(window, "46-rename-winner");
+            Check("rename: the winner is the real game under its nickname",
+                vm.Winner?.Name == "My nickname" && vm.Winner.CanLaunch && vm.Winner.CanViewDetails && vm.Winner.StatusText == "Installed");
+            Check("rename: history uses the nickname", vm.HistoryItems[0].Name == "My nickname" && vm.HistoryItems[0].InLibrary);
+
+            item(game.Id).IsChecked = true;
+            textAnswer = string.Empty;
+            vm.RenameCheckedEntry();
+            textAnswer = null;
+            Check("rename: a blank name restores the library name", item(game.Id).Name == libraryName && vm.HistoryItems[0].Name == libraryName);
+            Close(window, view);
+
+            window = CreateWindow(420, 760);
+            view = Show(window, plugin);
+            view.SelectTab(SidebarTab.Manage);
+            Pump(TimeSpan.FromMilliseconds(300));
+            Shoot(window, "47-rename-wheels-tab-narrow");
             Close(window, view);
         }
 

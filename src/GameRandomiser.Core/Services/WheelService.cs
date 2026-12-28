@@ -239,6 +239,7 @@ namespace GameRandomiser.Core.Services
                 Icon = source.Icon,
                 GameIds = new List<Guid>(source.GameIds),
                 CustomEntries = source.CustomEntries.Select(e => e.Clone()).ToList(),
+                Nicknames = new Dictionary<Guid, string>(source.Nicknames),
                 SortMode = source.SortMode,
                 Population = source.Population?.Clone(),
                 MembershipPolicy = source.MembershipPolicy,
@@ -585,9 +586,10 @@ namespace GameRandomiser.Core.Services
             {
                 var removed = wheel.GameIds.RemoveAll(id => wheel.FindCustomEntry(id) == null && !catalog.IsEligible(id));
 
-                // Pins and remembered removals survive a game being hidden, but not it leaving the library.
+                // Pins, remembered removals and nicknames survive a game being hidden, but not it leaving the library.
                 var forgotten = wheel.PinnedGameIds.RemoveAll(id => catalog.TryGet(id) == null)
-                    + wheel.ExcludedGameIds.RemoveAll(id => catalog.TryGet(id) == null);
+                    + wheel.ExcludedGameIds.RemoveAll(id => catalog.TryGet(id) == null)
+                    + ForgetNicknames(wheel, id => catalog.TryGet(id) == null);
                 if (removed > 0 || forgotten > 0)
                 {
                     total += removed;
@@ -652,6 +654,7 @@ namespace GameRandomiser.Core.Services
                 var removed = wheel.GameIds.RemoveAll(set.Contains);
                 var other = wheel.PinnedGameIds.RemoveAll(set.Contains)
                     + wheel.ExcludedGameIds.RemoveAll(set.Contains)
+                    + ForgetNicknames(wheel, set.Contains)
                     + (wheel.Reroll?.RecentWinnerIds.RemoveAll(set.Contains) ?? 0);
                 if (removed > 0 || other > 0)
                 {
@@ -761,6 +764,7 @@ namespace GameRandomiser.Core.Services
                 PinnedGameIds = wheel.PinnedGameIds.ToArray(),
                 ExcludedGameIds = wheel.ExcludedGameIds.ToArray(),
                 CustomEntries = wheel.CustomEntries.Select(e => e.ToGameInfo()).ToArray(),
+                Nicknames = new Dictionary<Guid, string>(wheel.Nicknames),
                 SortMode = wheel.SortMode,
                 Reason = reason,
                 PinUnmatched = pinUnmatched

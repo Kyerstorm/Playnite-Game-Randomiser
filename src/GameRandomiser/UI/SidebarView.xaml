@@ -306,6 +306,9 @@
                         <WrapPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
                             <Button Style="{StaticResource GR.AccentButton}" Content="Add games" Margin="0,0,6,6" Click="AddGames_Click" ToolTip="Pick games from your library" />
                             <Button Style="{StaticResource GR.Button}" Content="Add custom" Margin="0,0,6,6" Click="AddCustom_Click" ToolTip="Add a name that isn't in your library" />
+                            <Button x:Name="RenameSelectedButton" Style="{StaticResource GR.Button}" Content="Rename selected" Margin="0,0,6,6" Click="RenameSelected_Click"
+                                    IsEnabled="{Binding CanRenameChecked}" ToolTipService.ShowOnDisabled="True"
+                                    ToolTip="Tick one entry to change its name on this wheel. Your Playnite library isn't changed." />
                             <Button Style="{StaticResource GR.Button}" Content="Remove selected" Margin="0,0,6,6" Click="RemoveSelected_Click" ToolTip="Remove the ticked games from this wheel" />
                             <Button Style="{StaticResource GR.Button}" Content="📌 Pin selected" Margin="0,0,6,6" Click="PinSelected_Click"
                                     Visibility="{Binding CanPin, Converter={StaticResource BoolToVis}}" AutomationProperties.Name="Pin selected games"
@@ -334,7 +337,7 @@
                                             </Grid.ColumnDefinitions>
                                             <CheckBox Style="{StaticResource GR.CheckBox}" IsChecked="{Binding IsChecked, Mode=TwoWay}" AutomationProperties.Name="{Binding AccessibleName}">
                                                 <StackPanel Orientation="Horizontal">
-                                                    <TextBlock Text="{Binding Name}" Style="{StaticResource GR.Text}" />
+                                                    <TextBlock Text="{Binding Name}" Style="{StaticResource GR.Text}" ToolTip="{Binding LibraryNameText}" />
                                                     <TextBlock Text="📌 pinned" Style="{StaticResource GR.MutedText}" FontSize="11" Margin="8,0,0,0" VerticalAlignment="Center"
                                                                Visibility="{Binding IsPinned, Converter={StaticResource BoolToVis}}"
                                                                ToolTip="Stays on this wheel even if it stops matching the criteria" />

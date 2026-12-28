@@ -224,6 +224,8 @@ namespace GameRandomiser.UI
 
         private void AddCustom_Click(object sender, RoutedEventArgs e) => Guard(viewModel.AddCustomEntry);
 
+        private void RenameSelected_Click(object sender, RoutedEventArgs e) => Guard(viewModel.RenameCheckedEntry);
+
         private void Rename_Click(object sender, RoutedEventArgs e) => Guard(viewModel.RenameWheel);
 
         private void Duplicate_Click(object sender, RoutedEventArgs e) => Guard(viewModel.DuplicateWheel);

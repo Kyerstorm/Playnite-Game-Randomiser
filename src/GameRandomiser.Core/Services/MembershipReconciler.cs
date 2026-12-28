@@ -48,6 +48,9 @@ namespace GameRandomiser.Core.Services
         /// <summary>The wheel's custom entries, which every refresh keeps.</summary>
         public IReadOnlyList<GameInfo> CustomEntries { get; internal set; } = new GameInfo[0];
 
+        /// <summary>The wheel's names for library games, which decide where they sort.</summary>
+        public IReadOnlyDictionary<Guid, string> Nicknames { get; internal set; } = new Dictionary<Guid, string>();
+
         public SortMode SortMode { get; internal set; }
         public RefreshReason Reason { get; internal set; }
 
@@ -242,7 +245,7 @@ namespace GameRandomiser.Core.Services
                 {
                     result.AddRange(additions);
                     result = WheelOrdering.Order(result, capture.SortMode,
-                        id => custom.TryGetValue(id, out var entry) ? entry : library.TryGet(id));
+                        id => custom.TryGetValue(id, out var entry) ? entry : library.TryGet(id, capture.Nicknames));
                 }
             }
 

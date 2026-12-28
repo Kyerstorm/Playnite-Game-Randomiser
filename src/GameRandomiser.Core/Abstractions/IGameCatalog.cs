@@ -78,6 +78,13 @@ namespace GameRandomiser.Core.Abstractions
 
     public static class GameCatalogExtensions
     {
+        /// <summary>The game as a wheel with these nicknames shows it, or null if it isn't in the library.</summary>
+        public static GameInfo TryGet(this IGameCatalog catalog, Guid gameId, IReadOnlyDictionary<Guid, string> nicknames)
+        {
+            var game = catalog.TryGet(gameId);
+            return game != null && nicknames.TryGetValue(gameId, out var nickname) ? game.WithNickname(nickname) : game;
+        }
+
         /// <summary>Hidden or missing games are never eligible for a wheel.</summary>
         public static bool IsEligible(this IGameCatalog catalog, Guid gameId)
         {

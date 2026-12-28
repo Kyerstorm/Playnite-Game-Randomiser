@@ -44,6 +44,19 @@ namespace GameRandomiser.Core.Models
 
         public bool HasBeenPlayed => PlaytimeSeconds > 0 || PlayCount > 0 || LastActivity.HasValue;
 
+        /// <summary>The game's own name when a wheel shows it under a nickname; otherwise null.</summary>
+        public string LibraryName { get; private set; }
+
+        /// <summary>The same game shown, and sorted, under another name.</summary>
+        public GameInfo WithNickname(string nickname)
+        {
+            var copy = (GameInfo)MemberwiseClone();
+            copy.LibraryName = Name;
+            copy.Name = nickname;
+            copy.SortingName = null;
+            return copy;
+        }
+
         public override string ToString() => Name;
     }
 

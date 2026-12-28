@@ -211,6 +211,29 @@ namespace GameRandomiser.UI
             }
         }
 
+        /// <summary>A name is given to one entry at a time.</summary>
+        public bool CanRenameChecked => manageGames.Where(g => g.IsChecked).Take(2).Count() == 1;
+
+        /// <summary>Asks for the name this wheel shows the ticked entry under. The library is never changed.</summary>
+        public void RenameCheckedEntry()
+        {
+            var wheel = ActiveWheel;
+            if (wheel == null || !CanRenameChecked)
+            {
+                return;
+            }
+
+            var game = manageGames.First(g => g.IsChecked).Game;
+            var prompt = game.IsCustom
+                ? "Name:"
+                : $"Name on this wheel. Leave empty to use \"{game.LibraryName ?? game.Name}\":";
+            var result = context.Api.Dialogs.SelectString(prompt, $"Rename on {wheel.Name}", game.Name);
+            if (result.Result)
+            {
+                context.SafeRun("rename the entry", () => context.Wheels.RenameEntry(wheel.Id, game.Id, result.SelectedString));
+            }
+        }
+
         public void RemoveCheckedGames()
         {
             var wheel = ActiveWheel;
@@ -255,9 +278,24 @@ namespace GameRandomiser.UI
 
         public void SetAllChecked(bool isChecked)
         {
+            // Announce the change once, not once per game: a wheel can hold thousands.
+            checkingAll = true;
             foreach (var item in ManageGamesView.Cast<ManageGameItem>())
             {
                 item.IsChecked = isChecked;
+            }
+
+            checkingAll = false;
+            OnPropertyChanged(nameof(CanRenameChecked));
+        }
+
+        private bool checkingAll;
+
+        private void OnManageItemChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (!checkingAll && e.PropertyName == nameof(ManageGameItem.IsChecked))
+            {
+                OnPropertyChanged(nameof(CanRenameChecked));
             }
         }
 
@@ -327,9 +365,12 @@ namespace GameRandomiser.UI
             manageGames.Clear();
             foreach (var game in entries.OrderBy(g => g.SortKey, StringComparer.CurrentCultureIgnoreCase))
             {
-                manageGames.Add(new ManageGameItem(game, pinned.Contains(game.Id)) { IsChecked = checkedIds.Contains(game.Id) });
+                var item = new ManageGameItem(game, pinned.Contains(game.Id)) { IsChecked = checkedIds.Contains(game.Id) };
+                item.PropertyChanged += OnManageItemChanged;
+                manageGames.Add(item);
             }
 
+            OnPropertyChanged(nameof(CanRenameChecked));
             OnPropertyChanged(nameof(HasManageGames));
             OnPropertyChanged(nameof(ManageHeader));
         }

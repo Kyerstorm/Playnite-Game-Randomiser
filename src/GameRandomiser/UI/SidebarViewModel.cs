@@ -80,6 +80,13 @@ namespace GameRandomiser.UI
         public bool IsInstalled => Game.IsInstalled;
         public string InstallText => Game.IsCustom ? SidebarViewModel.CustomEntryLabel : Game.IsInstalled ? "Installed" : "Not installed";
 
+        /// <summary>Tooltip for a renamed game: what it is really called. Null when it has its own name.</summary>
+        public string LibraryNameText => Game.LibraryName == null ? null : "In your library: " + Game.LibraryName;
+
+        /// <summary>Whether a search finds this entry, by the name shown or the library's.</summary>
+        public bool Matches(string search) =>
+            new[] { Name, Game.LibraryName }.Any(n => n != null && n.IndexOf(search, StringComparison.CurrentCultureIgnoreCase) >= 0);
+
         /// <summary>Stays on the wheel even when it stops matching the criteria.</summary>
         public bool IsPinned { get; }
 
@@ -186,7 +193,7 @@ namespace GameRandomiser.UI
             this.context = context;
             ManageGamesView = CollectionViewSource.GetDefaultView(manageGames);
             ManageGamesView.Filter = o => o is ManageGameItem item
-                && (string.IsNullOrWhiteSpace(ManageSearch) || item.Name.IndexOf(ManageSearch.Trim(), StringComparison.CurrentCultureIgnoreCase) >= 0);
+                && (string.IsNullOrWhiteSpace(ManageSearch) || item.Matches(ManageSearch.Trim()));
 
             context.Wheels.Changed += OnWheelsChanged;
             context.SettingsChanged += OnSettingsChanged;
@@ -393,7 +400,7 @@ namespace GameRandomiser.UI
             }
 
             var picked = pool[plan.WinnerIndex];
-            var game = context.Catalog.TryGet(picked.Id) ?? picked;
+            var game = context.Wheels.ResolveEntry(spinningWheelId, picked.Id) ?? picked;
             var wheel = context.Wheels.GetWheel(spinningWheelId);
 
             context.SafeRun("record the spin", () =>
@@ -479,6 +486,8 @@ namespace GameRandomiser.UI
                 return;
             }
 
+            // The entry may have been renamed since it won; Undo must bring back its current name.
+            model.Game = context.Wheels.ResolveEntry(wheel.Id, model.Game.Id) ?? model.Game;
             context.SafeRun("remove the game", () => context.Wheels.RemoveGames(wheel.Id, new[] { model.Game.Id }));
             model.WasRemoved = true;
             if (!model.Game.IsCustom)
@@ -930,14 +939,14 @@ namespace GameRandomiser.UI
                 var number = 1;
                 foreach (var entry in context.History.GetHistory(wheel.Id))
                 {
-                    var live = context.Catalog.TryGet(entry.GameId);
+                    var live = context.Wheels.ResolveEntry(wheel.Id, entry.GameId);
                     HistoryItems.Add(new HistoryItem
                     {
                         Number = number++,
                         GameId = entry.GameId,
                         Name = live?.Name ?? entry.GameName ?? "Unknown game",
                         WhenText = entry.SpunAtUtc.ToLocalTime().ToString("d MMM yyyy · HH:mm", CultureInfo.CurrentCulture),
-                        InLibrary = live != null,
+                        InLibrary = live != null && !live.IsCustom,
                         StatusText = entry.IsCustom ? CustomEntryLabel : live == null ? "No longer in library" : live.IsInstalled ? "Installed" : "Not installed",
                         Cover = number <= 60 ? context.Images.TryGet(live?.CoverPath, 96) : null
                     });

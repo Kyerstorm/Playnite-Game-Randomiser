@@ -42,6 +42,12 @@ namespace GameRandomiser.Core.Models
         /// </summary>
         public List<CustomEntry> CustomEntries { get; set; } = new List<CustomEntry>();
 
+        /// <summary>
+        /// Names this wheel shows library games under, by game id. Kept while a game is off the wheel, and
+        /// apart from <see cref="CustomEntries"/> because a renamed game still leaves with the library.
+        /// </summary>
+        public Dictionary<Guid, string> Nicknames { get; set; } = new Dictionary<Guid, string>();
+
         public SortMode SortMode { get; set; } = SortMode.Alphabetical;
 
         public List<SpinHistoryEntry> History { get; set; } = new List<SpinHistoryEntry>();

@@ -7,9 +7,10 @@ All notable changes to Game Randomiser are documented here. The format follows
 
 ### Added
 - **Custom entries.** *Add custom* puts any name on the selected wheel, even if it isn't in your library. Custom entries spin, win and appear in history like games, and stay on every kind of wheel, including strict ones, until you remove them.
+- **Rename on a wheel.** Tick one entry and choose *Rename selected* to change its name on that wheel only. A renamed game keeps its artwork, Launch and Install, and your library isn't changed. Leave the name empty to go back to the library name. It also fixes typos in custom entries.
 
 ### Changed
-- The data file is now version 3. Your existing file is backed up before it is upgraded. If you go back to 1.1, it backs up the newer file but drops custom entries from your wheels.
+- The data file is now version 3. Your existing file is backed up before it is upgraded. If you go back to 1.1, it backs up the newer file but drops custom entries and new names from your wheels.
 
 ## [1.1.0] - 2026-10-04
 
